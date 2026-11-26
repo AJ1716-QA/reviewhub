@@ -32,7 +32,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
 document.getElementById('year').textContent = new Date().getFullYear();
 document.getElementById('topOrder').addEventListener('click', () => document.getElementById('catalog').scrollIntoView({behavior:'smooth'}));
-document.getElementById('adminLink').addEventListener('click', () => alert('Admin sign-in and dashboard are the next build step.'));
+document.getElementById('adminLink').addEventListener('click', () => { window.location.href = 'admin.html'; });
 const catalog = document.querySelector('.empty');
 const loadCatalog = async () => {
   const { data, error } = await supabase.from('storefront_products')
