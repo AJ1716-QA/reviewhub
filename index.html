@@ -35,7 +35,7 @@ document.getElementById('topOrder').addEventListener('click', () => document.get
 document.getElementById('adminLink').addEventListener('click', () => alert('Admin sign-in and dashboard are the next build step.'));
 const catalog = document.querySelector('.empty');
 const loadCatalog = async () => {
-  const { data, error } = await supabase.from('products')
+  const { data, error } = await supabase.from('storefront_products')
     .select('id, product_code, title, category, description, price')
     .eq('active', true)
     .order('created_at', { ascending: false });
