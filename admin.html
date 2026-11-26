@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10172a"><title>ReviewHub Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#111a2e;--muted:#697386;--paper:#f5f6fb;--line:#e7eaf1;--blue:#5969e8;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:"DM Sans",sans-serif}header{background:#fff;border-bottom:1px solid var(--line);padding:17px 0}.wrap{width:min(1080px,calc(100% - 32px));margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:16px}.brand{font:800 21px Manrope,sans-serif}.brand span{color:var(--blue)}a{color:var(--blue);text-decoration:none}.btn{border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer;background:var(--blue);color:#fff}.btn.secondary{background:#eef0ff;color:#4e5bd0}.btn.danger{background:#fff0f0;color:#b42318}.btn:disabled{opacity:.5;cursor:not-allowed}main{padding:36px 0}.heading{margin-bottom:24px}.heading h1{font:800 30px Manrope,sans-serif;margin:0 0 7px}.heading p{color:var(--muted);margin:0}.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 12px 35px #1b285008;margin-bottom:20px}.login{max-width:440px;margin:50px auto}.field{display:grid;gap:7px;margin:14px 0}.field label{font-size:13px;font-weight:700}.field input,.field select,.field textarea{width:100%;border:1px solid #dfe3ed;border-radius:10px;padding:12px;font:inherit;background:#fff;color:var(--ink)}.field textarea{min-height:85px;resize:vertical}.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.full{grid-column:1/-1}.message{font-size:13px;margin-top:12px;color:#a33}.muted{color:var(--muted);font-size:13px}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}.products{display:grid;gap:10px}.product{display:flex;justify-content:space-between;align-items:center;gap:16px;border:1px solid var(--line);border-radius:12px;padding:15px}.product h3{margin:0 0 4px;font-size:15px}.product p{margin:0;color:var(--muted);font-size:12px}.actions{display:flex;gap:8px;flex-shrink:0}.hidden{display:none!important}.status{font-size:12px;color:#16805d;font-weight:700}
+@media(max-width:620px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.panel{padding:18px}.product{align-items:flex-start;flex-direction:column}.actions{width:100%}.actions button{flex:1}.toolbar{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header><div class="wrap top"><a class="brand" href="index.html"><span>R</span> ReviewHub <small style="font:500 12px 'DM Sans';color:#7a8396"> / Admin</small></a><button id="signOut" class="btn secondary hidden">Sign out</button></div></header>
+<main class="wrap">
+<section id="loginPanel" class="panel login"><div class="heading"><h1>Admin sign in</h1><p>Sign in with your authorized ReviewHub owner account.</p></div>
+<form id="loginForm"><div class="field"><label>Email</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label>Password</label><input id="password" type="password" autocomplete="current-password" required></div><button class="btn" type="submit" style="width:100%">Sign in securely</button><div id="loginMessage" class="message" role="status"></div></form></section>
+<section id="dashboard" class="hidden"><div class="heading"><h1>Product management</h1><p>Manage the digital reviewers shown in your public storefront.</p></div>
+<div class="panel"><div class="toolbar"><div><strong id="formTitle">Add a product</strong><div class="muted">Only active products appear in the public catalog.</div></div><button id="cancelEdit" class="btn secondary hidden" type="button">Cancel edit</button></div>
+<form id="productForm"><input id="productId" type="hidden"><div class="grid">
+<div class="field"><label>Product code</label><input id="code" maxlength="40" required placeholder="e.g. LET-001"></div>
+<div class="field"><label>Product title</label><input id="title" maxlength="140" required placeholder="Reviewer title"></div>
+<div class="field"><label>Category</label><select id="category" required><option value="Board Exam">Board Exam</option><option value="Academic">Academic</option><option value="Practice">Practice</option></select></div>
+<div class="field"><label>Price (PHP)</label><input id="price" type="number" min="0" step="0.01" required placeholder="199.00"></div>
+<div class="field full"><label>Description</label><textarea id="description" maxlength="1200" placeholder="What will customers learn or receive?"></textarea></div>
+<div class="field"><label>Visibility</label><select id="active"><option value="true">Active — visible in store</option><option value="false">Inactive — hidden</option></select></div>
+</div><button class="btn" type="submit" id="saveProduct">Save product</button><div id="productMessage" class="message" role="status"></div></form></div>
+<div class="panel"><div class="toolbar"><strong>Your products</strong><button id="refresh" class="btn secondary" type="button">Refresh list</button></div><div id="productList" class="products"><p class="muted">Loading products…</p></div></div>
+</section>
+</main>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const supabase=createClient('https://qqkiwmtyahgnfolrlhnc.supabase.co','sb_publishable_qvk1-QRHVssSkBn2IEJ-kg_Tiy4tm2m');
+const $=id=>document.getElementById(id);
+let authorizedUser=null;
+function message(id,text,isError=true){$(id).textContent=text;$(id).style.color=isError?'#a33':'#16805d'}
+function resetForm(){ $('productForm').reset();$('productId').value='';$('formTitle').textContent='Add a product';$('saveProduct').textContent='Save product';$('cancelEdit').classList.add('hidden');}
+async function loadProducts(){
+ $('productList').innerHTML='<p class="muted">Loading products…</p>';
+ const {data,error}=await supabase.from('products').select('id,product_code,title,category,description,price,active').order('created_at',{ascending:false});
+ if(error){$('productList').textContent='Could not load products: '+error.message;return;}
+ if(!data.length){$('productList').innerHTML='<p class="muted">No products yet. Add your first reviewer above.</p>';return;}
+ $('productList').replaceChildren(...data.map(p=>{
+  const item=document.createElement('article');item.className='product';
+  const info=document.createElement('div');const h=document.createElement('h3');h.textContent=p.title;const d=document.createElement('p');d.textContent=p.product_code+' · '+p.category+' · ₱'+Number(p.price).toFixed(2)+' · '+(p.active?'Active':'Inactive');info.append(h,d);
+  const actions=document.createElement('div');actions.className='actions';
+  const edit=document.createElement('button');edit.className='btn secondary';edit.textContent='Edit';edit.onclick=()=>{ $('productId').value=p.id;$('code').value=p.product_code;$('title').value=p.title;$('category').value=p.category;$('price').value=p.price;$('description').value=p.description||'';$('active').value=String(p.active);$('formTitle').textContent='Edit product';$('saveProduct').textContent='Update product';$('cancelEdit').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'});};
+  const del=document.createElement('button');del.className='btn danger';del.textContent='Delete';del.onclick=async()=>{if(!confirm('Delete “'+p.title+'”? This cannot be undone.'))return;const {error}=await supabase.from('products').delete().eq('id',p.id);if(error){alert('Delete failed: '+error.message);return;}await loadProducts();};
+  actions.append(edit,del);item.append(info,actions);return item;
+ }));
+}
+async function showSession(){
+ const {data:{session}}=await supabase.auth.getSession();
+ if(!session){$('loginPanel').classList.remove('hidden');$('dashboard').classList.add('hidden');$('signOut').classList.add('hidden');return;}
+ const {data:admin,error}=await supabase.from('admin_users').select('user_id,role,active').eq('user_id',session.user.id).maybeSingle();
+ if(error||!admin||!admin.active||!['owner','admin'].includes(admin.role)){
+  await supabase.auth.signOut();$('loginPanel').classList.remove('hidden');$('dashboard').classList.add('hidden');
+  message('loginMessage','This account is not authorized for ReviewHub admin access.');return;
+ }
+ authorizedUser=session.user;$('loginPanel').classList.add('hidden');$('dashboard').classList.remove('hidden');$('signOut').classList.remove('hidden');await loadProducts();
+}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();message('loginMessage','Signing in…',false);const {error}=await supabase.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){message('loginMessage',error.message);return;}await showSession();});
+$('signOut').onclick=async()=>{await supabase.auth.signOut();authorizedUser=null;resetForm();await showSession();};
+$('productForm').addEventListener('submit',async e=>{e.preventDefault();if(!authorizedUser)return;const payload={product_code:$('code').value.trim(),title:$('title').value.trim(),category:$('category').value,price:Number($('price').value),description:$('description').value.trim()||null,active:$('active').value==='true'};const id=$('productId').value;$('saveProduct').disabled=true;message('productMessage',id?'Updating…':'Saving…',false);const result=id?await supabase.from('products').update(payload).eq('id',id):await supabase.from('products').insert(payload);$('saveProduct').disabled=false;if(result.error){message('productMessage',result.error.message);return;}message('productMessage','Product saved successfully.',false);resetForm();await loadProducts();});
+$('cancelEdit').onclick=resetForm;$('refresh').onclick=loadProducts;
+await showSession();
+</script>
+</body></html>
