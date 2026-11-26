@@ -24,9 +24,48 @@ header{height:78px;display:flex;align-items:center;background:#ffffffed;border-b
 <section class="section" style="padding-top:0"><div class="wrap"><div class="cta"><div><h2>Your next step starts with preparation.</h2><p>Explore the collection and find a resource for your goal.</p></div><a class="btn" href="#catalog">Explore materials&nbsp; →</a></div></div></section>
 </main>
 <footer><div class="wrap foot"><div>© <span id="year"></span> ReviewHub. Study with purpose.</div><div>Digital learning materials · Philippines <button class="admin-link" id="adminLink">Admin access</button></div></div></footer>
-<script>
-document.getElementById('year').textContent=new Date().getFullYear();
-document.getElementById('topOrder').addEventListener('click',()=>document.getElementById('catalog').scrollIntoView({behavior:'smooth'}));
-document.getElementById('adminLink').addEventListener('click',()=>alert('Admin sign-in will be enabled after the secure Supabase connection is configured.'));
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const SUPABASE_URL = 'https://qqkiwmtyahgnfolrlhnc.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_qvk1-QRHVssSkBn2IEJ-kg_Tiy4tm2m';
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+document.getElementById('year').textContent = new Date().getFullYear();
+document.getElementById('topOrder').addEventListener('click', () => document.getElementById('catalog').scrollIntoView({behavior:'smooth'}));
+document.getElementById('adminLink').addEventListener('click', () => alert('Admin sign-in and dashboard are the next build step.'));
+const catalog = document.querySelector('.empty');
+const loadCatalog = async () => {
+  const { data, error } = await supabase.from('products')
+    .select('id, product_code, title, category, description, price')
+    .eq('active', true)
+    .order('created_at', { ascending: false });
+  if (error) {
+    catalog.innerHTML = '<div class="cat-icon">🔒</div><h3>Catalog is being prepared</h3><p>We are setting up secure access to the reviewer collection. Please check back soon.</p>';
+    console.error('ReviewHub catalog:', error.message);
+    return;
+  }
+  if (!data || data.length === 0) {
+    catalog.innerHTML = '<div class="cat-icon">📖</div><h3>New reviewers are being prepared</h3><p>Our first collection will appear here soon. Check back for available titles and sample previews.</p>';
+    return;
+  }
+  catalog.className = 'categories';
+  catalog.innerHTML = data.map(item => {
+    const card = document.createElement('article');
+    card.className = 'category';
+    const icon = document.createElement('div');
+    icon.className = 'cat-icon';
+    icon.textContent = item.category.toLowerCase().includes('board') ? '🎓' : item.category.toLowerCase().includes('academic') ? '📚' : '🧠';
+    const title = document.createElement('h3');
+    title.textContent = item.title;
+    const desc = document.createElement('p');
+    desc.textContent = item.description || item.category;
+    const price = document.createElement('p');
+    price.style.cssText = 'margin-top:14px;font-weight:700;color:#4e5bd0';
+    price.textContent = '₱' + Number(item.price).toLocaleString('en-PH', {minimumFractionDigits:2, maximumFractionDigits:2});
+    card.append(icon, title, desc, price);
+    return card.outerHTML;
+  }).join('');
+};
+loadCatalog();
 </script>
 </body></html>
